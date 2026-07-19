@@ -77,5 +77,5 @@ io.on('connection', (socket) => {
   socket.emit('connected', { message: 'Care Connect live socket connected' });
 });
 
-const PORT = Number(process.env.PORT) || 4000;
-server.listen(PORT, () => console.log(`Care Connect API listening on port ${PORT}`));
+const PORT = Number(process.env.PORT) || 10000;
+server.listen(PORT, '0.0.0.0', () => console.log(`Care Connect API listening on 0.0.0.0:${PORT}`));

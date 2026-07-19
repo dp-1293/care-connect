@@ -8,10 +8,13 @@ import { AuthRequest } from '../types.js';
 
 const r = Router();
 
+const JWT_SECRET = process.env.JWT_SECRET || 'care_connect_free_jwt_secret_2026';
+const JWT_REFRESH_SECRET = process.env.JWT_REFRESH_SECRET || 'care_connect_free_refresh_secret_2026';
+
 const sign = (u: any, refresh = false) =>
   jwt.sign(
     { id: u.id, role: u.role, centerId: u.centerId, name: u.name, phone: u.phone },
-    refresh ? process.env.JWT_REFRESH_SECRET! : process.env.JWT_SECRET!,
+    refresh ? JWT_REFRESH_SECRET : JWT_SECRET,
     { expiresIn: refresh ? '7d' : '30m' }
   );
 
@@ -43,7 +46,7 @@ r.post('/login', async (req, res) => {
 r.post('/refresh', async (req, res) => {
   const { refreshToken } = z.object({ refreshToken: z.string() }).parse(req.body);
   try {
-    const p = jwt.verify(refreshToken, process.env.JWT_REFRESH_SECRET!) as any;
+    const p = jwt.verify(refreshToken, JWT_REFRESH_SECRET) as any;
     const u = await prisma.user.findUnique({ where: { id: p.id } });
     if (!u || u.refreshToken !== refreshToken)
       return res.status(401).json({ message: 'Invalid refresh token' });
