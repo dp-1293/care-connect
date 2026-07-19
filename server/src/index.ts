@@ -6,6 +6,7 @@ import cors from 'cors';
 import rateLimit from 'express-rate-limit';
 import compression from 'compression';
 import morgan from 'morgan';
+import path from 'path';
 import { Server } from 'socket.io';
 import swaggerUi from 'swagger-ui-express';
 
@@ -60,6 +61,15 @@ app.use(
     }
   })
 );
+
+const publicPath = path.resolve('public');
+app.use(express.static(publicPath));
+app.get('*', (req, res, next) => {
+  if (req.path.startsWith('/api')) return next();
+  res.sendFile(path.join(publicPath, 'index.html'), (err) => {
+    if (err) next();
+  });
+});
 
 app.use(errorHandler);
 
