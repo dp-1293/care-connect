@@ -1,0 +1,21 @@
+services:
+  - type: web
+    name: care-connect-api
+    env: docker
+    dockerfilePath: ./server/Dockerfile
+    envVars:
+      - key: DATABASE_URL
+        value: mysql://avnadmin:AVNS_p_9MmoJEyeVzFUdUM2U@mysql-2f6c9f34-divyapatel1234.a.aivencloud.com:19161/defaultdb?ssl-mode=REQUIRED&connection_limit=5&connect_timeout=10
+      - key: JWT_SECRET
+        value: care_connect_free_jwt_secret_2026
+      - key: JWT_REFRESH_SECRET
+        value: care_connect_free_refresh_secret_2026
+      - key: CLIENT_URL
+        value: "*"
+      - key: PORT
+        value: "4000"
+
+  - type: web
+    name: care-connect-web
+    env: docker
+    dockerfilePath: ./client/Dockerfile
