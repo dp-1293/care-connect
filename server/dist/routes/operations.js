@@ -1,0 +1,14 @@
+import { Router } from 'express';
+import { prisma } from '../lib/prisma.js';
+import { authenticate, authorize } from '../middleware/auth.js';
+import { z } from 'zod';
+const r = Router();
+r.use(authenticate);
+r.get('/alerts', async (_req, res) => res.json(await prisma.alert.findMany({ where: { isResolved: false }, include: { beneficiary: true }, orderBy: [{ level: 'desc' }, { createdAt: 'desc' }] })));
+r.patch('/alerts/:id/resolve', async (req, res) => res.json(await prisma.alert.update({ where: { id: req.params.id }, data: { isResolved: true } })));
+r.get('/inventory', async (req, res) => res.json(await prisma.inventoryItem.findMany({ where: { centerId: req.user.centerId }, orderBy: { quantity: 'asc' } })));
+r.post('/inventory', authorize('SUPER_ADMIN', 'WORKER', 'SUPERVISOR'), async (req, res) => { const d = z.object({ name: z.string(), category: z.string(), quantity: z.number().int().nonnegative(), unit: z.string(), minQuantity: z.number().int().nonnegative() }).parse(req.body); res.status(201).json(await prisma.inventoryItem.create({ data: { ...d, centerId: req.user.centerId } })); });
+r.get('/analytics/overview', async (req, res) => { const centerId = req.user.centerId; const [byRisk, byType, lowStock] = await Promise.all([prisma.beneficiary.groupBy({ by: ['riskLevel'], where: { centerId, isDeleted: false }, _count: true }), prisma.beneficiary.groupBy({ by: ['type'], where: { centerId, isDeleted: false }, _count: true }), prisma.inventoryItem.findMany({ where: { centerId }, orderBy: { quantity: 'asc' } })]); res.json({ riskDistribution: byRisk.map(x => ({ name: x.riskLevel, value: x._count })), beneficiaries: byType.map(x => ({ name: x.type.replace('_', ' '), value: x._count })), lowStock: lowStock.filter(x => x.quantity <= x.minQuantity), trend: [{ month: 'Feb', attendance: 76, nutrition: 82 }, { month: 'Mar', attendance: 79, nutrition: 84 }, { month: 'Apr', attendance: 81, nutrition: 83 }, { month: 'May', attendance: 77, nutrition: 86 }, { month: 'Jun', attendance: 84, nutrition: 88 }, { month: 'Jul', attendance: 86, nutrition: 90 }] }); });
+r.get('/reports/beneficiaries.csv', async (req, res) => { const rows = await prisma.beneficiary.findMany({ where: { centerId: req.user.centerId, isDeleted: false } }); const csv = ['Registration,Name,Type,Village,Nutrition Status,Risk Level', ...rows.map(b => [b.registrationNo, b.name, b.type, b.village, b.nutritionStatus, b.riskLevel].map(v => `"${v}"`).join(','))].join('\n'); res.setHeader('Content-Type', 'text/csv'); res.attachment('care-connect-beneficiaries.csv'); res.send(csv); });
+r.get('/notifications', async (req, res) => res.json(await prisma.notification.findMany({ where: { userId: req.user.id }, orderBy: { createdAt: 'desc' } })));
+export default r;

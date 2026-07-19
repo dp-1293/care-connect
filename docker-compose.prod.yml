@@ -1,0 +1,47 @@
+services:
+  mysql:
+    image: mysql:8.4
+    restart: always
+    environment:
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-care_connect}
+      MYSQL_USER: ${MYSQL_USER:-careconnect}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-careconnect_sec_2026}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root_sec_2026}
+    volumes:
+      - mysql_prod_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -proot_sec_2026 && mysql -u careconnect -pcareconnect_sec_2026 -e 'USE care_connect;'"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  api:
+    build:
+      context: ./server
+      dockerfile: Dockerfile
+    restart: always
+    environment:
+      DATABASE_URL: mysql://${MYSQL_USER:-careconnect}:${MYSQL_PASSWORD:-careconnect_sec_2026}@mysql:3306/${MYSQL_DATABASE:-care_connect}
+      JWT_SECRET: ${JWT_SECRET:-cc_prod_jwt_secret_9837192837198273}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:-cc_prod_refresh_secret_817293817293}
+      CLIENT_URL: ${CLIENT_URL:-*}
+      PORT: 4000
+    depends_on:
+      mysql:
+        condition: service_healthy
+    ports:
+      - "4000:4000"
+
+  web:
+    build:
+      context: ./client
+      dockerfile: Dockerfile
+    restart: always
+    depends_on:
+      - api
+    ports:
+      - "80:80"
+      - "8080:80"
+
+volumes:
+  mysql_prod_data:
